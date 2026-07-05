@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f1812">
+<title>Tea Steep Timer</title>
+<style>
+  :root{
+    --skyTop:#0f1812; --skyBot:#1b2a20; --stone:#243029; --stoneRim:#3e5c43;
+    --stoneInner:#2b3a30; --moss:#4f7050; --sage:#9cb380; --mist:rgba(168,196,168,0.07);
+    --clay:#a65f38; --clayLip:#c47a45; --tea:#e0a85a; --cream:#ddd3bf;
+    --text:#e9e4d6; --muted:#8fa389; --amber:#e6ab5c;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; height:100%;}
+  body{
+    background:linear-gradient(var(--skyTop),var(--skyBot));
+    color:var(--text); font-family:Georgia,'Songti SC',serif;
+    position:relative; overflow:hidden; min-height:100vh;
+  }
+  .mist{position:absolute; inset:0; pointer-events:none;}
+  .leaf{position:absolute; top:0; will-change:transform;}
+  .wrap{position:relative; max-width:460px; margin:0 auto; padding:28px 20px 40px; text-align:center;}
+  .eyebrow{color:var(--sage); letter-spacing:.32em; font-size:11px; text-transform:uppercase;
+    font-family:system-ui,sans-serif; margin-bottom:6px;}
+  .inf{color:var(--muted); font-size:13px; font-family:system-ui,sans-serif; margin-bottom:14px;}
+  .tray-wrap{position:relative; width:360px; max-width:100%; margin:0 auto;}
+  .glow{position:absolute; left:50%; top:30px; width:90px; height:90px;
+    transform:translate(-50%,-50%); border-radius:50%;
+    background:radial-gradient(circle, #e6ab5c55, transparent 70%); pointer-events:none; opacity:0;}
+  .status{margin-top:18px; min-height:64px;}
+  .num{font-size:46px; line-height:1; color:var(--text);}
+  .pour{font-size:26px; color:var(--amber); animation:breathe 2s ease-in-out infinite;}
+  .sub{font-size:13px; color:var(--muted); font-family:system-ui,sans-serif; letter-spacing:2px; margin-top:4px;}
+  .controls{margin-top:14px; display:flex; flex-direction:column; gap:16px; align-items:center;}
+  .dial{display:flex; align-items:center; gap:16px;}
+  .dial .lab{width:64px; text-align:right; color:var(--muted); font-family:system-ui,sans-serif; font-size:12px; letter-spacing:2px;}
+  .dial .val{width:54px; color:var(--text); font-size:19px;}
+  .rnd{width:34px; height:34px; border-radius:50%; border:1px solid var(--stoneRim);
+    background:transparent; color:var(--sage); font-size:18px; cursor:pointer; line-height:1;}
+  .topleft{position:absolute; top:16px; left:16px; z-index:2; text-align:left; display:flex; flex-direction:column; gap:10px;}
+  .infc-lab{color:var(--sage); font-size:10px; letter-spacing:.28em; text-transform:uppercase;
+    font-family:system-ui,sans-serif; margin-bottom:4px;}
+  .infc-row{display:flex; align-items:center; gap:10px;}
+  .infc-n{font-size:28px; color:var(--text); min-width:22px; text-align:center;}
+  .infc-btn{width:30px; height:30px; font-size:16px;}
+  .fs{position:absolute; top:18px; right:18px; z-index:3; width:34px; height:34px;
+    border-radius:50%; border:1px solid var(--stoneRim); background:transparent;
+    color:var(--sage); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0;}
+  .btns{display:flex; gap:10px; margin-top:4px;}
+  .notessel{display:flex; flex-direction:column; align-items:flex-start; gap:8px;}
+  .notestoggle{background:transparent; color:var(--muted); border:1px solid var(--stoneRim);
+    border-radius:999px; padding:5px 14px; font-family:system-ui,sans-serif; font-size:12px; letter-spacing:.06em; cursor:pointer;}
+  .notesbox{display:none; flex-direction:column; gap:8px; width:200px;}
+  .notesbox.open{display:flex;}
+  .notesbox textarea{width:100%; background:rgba(0,0,0,0.18); color:var(--text);
+    border:1px solid var(--stoneRim); border-radius:10px; padding:10px; font-family:Georgia,serif;
+    font-size:14px; resize:vertical; outline:none; box-sizing:border-box;}
+  .notesbox textarea::placeholder{color:var(--muted);}
+  .teaname{width:100%; background:rgba(0,0,0,0.18); color:var(--text);
+    border:1px solid var(--stoneRim); border-radius:10px; padding:9px 10px; font-family:Georgia,serif;
+    font-size:14px; outline:none; box-sizing:border-box;}
+  .teaname::placeholder{color:var(--muted);}
+  .trow{display:flex; align-items:center; gap:8px;}
+  .tlab{color:var(--muted); font-family:system-ui,sans-serif; font-size:12px; letter-spacing:.06em;}
+  .tnum{width:64px; background:rgba(0,0,0,0.18); color:var(--text);
+    border:1px solid var(--stoneRim); border-radius:10px; padding:8px 10px; font-family:Georgia,serif;
+    font-size:14px; outline:none; box-sizing:border-box;}
+  .savebtn{background:var(--moss); color:var(--text); border:1px solid var(--moss);
+    border-radius:999px; padding:9px 0; font-family:Georgia,serif; font-size:14px; cursor:pointer; letter-spacing:1px;}
+  .logrow{display:flex; align-items:center; gap:8px; font-family:system-ui,sans-serif; font-size:11px; color:var(--muted);}
+  .logbtn{background:transparent; border:1px solid var(--stoneRim); color:var(--sage);
+    border-radius:999px; padding:3px 10px; font-size:11px; cursor:pointer;}
+  .markrow{display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap;
+    width:100%; max-width:320px; margin-top:8px; padding-top:10px; border-top:1px solid var(--stoneInner);
+    font-family:system-ui,sans-serif; font-size:13px; color:var(--muted); letter-spacing:.03em;}
+  .markrow #markInfo{color:var(--sage);}
+  .marknext{font-family:system-ui,sans-serif; font-size:12px; color:var(--muted); margin-top:4px; min-height:16px;}
+  .sndsel{display:flex; flex-direction:column; align-items:center; gap:8px; margin-top:2px;}
+  .sndtoggle{background:transparent; color:var(--muted); border:1px solid var(--stoneRim);
+    border-radius:999px; padding:6px 16px; font-family:system-ui,sans-serif; font-size:12px;
+    letter-spacing:.06em; cursor:pointer;}
+  .snds{display:none; gap:6px; flex-wrap:wrap; justify-content:center;}
+  .snds.open{display:flex;}
+  .snd{background:transparent; color:var(--muted); border:1px solid var(--stoneRim);
+    border-radius:999px; padding:5px 13px; font-family:system-ui,sans-serif; font-size:12px; cursor:pointer;}
+  .snd.on{background:var(--sage); color:var(--skyTop); border-color:var(--sage);}
+  .begin{background:var(--moss); color:var(--text); border:1px solid var(--moss);
+    border-radius:999px; padding:10px 28px; font-family:Georgia,serif; font-size:15px; cursor:pointer; letter-spacing:1px;}
+  .begin.running{background:transparent;}
+  .bell{background:transparent; color:var(--sage); border:1px solid var(--sage);
+    border-radius:999px; padding:10px 22px; font-family:system-ui,sans-serif; font-size:13px; cursor:pointer;}
+  .bell.off{color:var(--muted); border-color:var(--muted);}
+  @keyframes drift{from{transform:translateX(-12%)}to{transform:translateX(12%)}}
+  @keyframes fall{0%{transform:translateY(-10vh) translateX(0) rotate(0)}12%{opacity:.7}
+    100%{transform:translateY(110vh) translateX(40px) rotate(220deg); opacity:0}}
+  @keyframes ripple{from{transform:scale(.5); opacity:.55}to{transform:scale(2.4); opacity:0}}
+  @keyframes breathe{0%,100%{opacity:.55}50%{opacity:.95}}
+  #ripple{transform-origin:center;}
+  @media (prefers-reduced-motion: reduce){.leaf,.mist{animation:none !important;}}
+</style>
+</head>
+<body>
+  <div class="mist" id="mist1"></div>
+  <div class="mist" id="mist2"></div>
+  <div id="leaves"></div>
+
+  <button class="fs" id="fs" aria-label="fullscreen">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+      <path d="M2 6 V2 H6 M10 2 H14 V6 M14 10 V14 H10 M6 14 H2 V10"/>
+    </svg>
+  </button>
+
+  <div class="topleft">
+    <div>
+      <div class="infc-lab">infusion</div>
+      <div class="infc-row">
+        <button class="rnd infc-btn" data-act="inf-">&minus;</button>
+        <span class="infc-n" id="vInf">1</span>
+        <button class="rnd infc-btn" data-act="inf+">+</button>
+      </div>
+    </div>
+    <div>
+      <div class="infc-lab">grams</div>
+      <div class="infc-row">
+        <button class="rnd infc-btn" data-act="gms-">&minus;</button>
+        <span class="infc-n" id="vGms">5g</span>
+        <button class="rnd infc-btn" data-act="gms+">+</button>
+      </div>
+    </div>
+    <div class="notessel">
+      <button class="notestoggle" id="notesToggle">notes &#9662;</button>
+      <div class="notesbox" id="notesbox">
+        <input id="teaName" type="text" placeholder="tea name&hellip;" class="teaname">
+        <div class="trow">
+          <span class="tlab">time</span>
+          <input id="logTime" type="number" inputmode="numeric" class="tnum">
+          <span class="tlab">sec</span>
+        </div>
+        <textarea id="notes" rows="3" placeholder="tasting notes&hellip;"></textarea>
+        <button class="savebtn" id="addLog">add to log</button>
+        <div class="logrow">
+          <span id="logCount">log: 0</span>
+          <button class="logbtn" id="exportLog">export</button>
+          <button class="logbtn" id="clearLog">clear</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="eyebrow" id="eyebrow">gongfu cha</div>
+    <div class="inf" id="inf">205&deg;F</div>
+
+    <div class="tray-wrap">
+      <div id="scene"></div>
+      <div class="glow" id="glow"></div>
+    </div>
+
+    <div class="status">
+      <div id="count" class="num">15</div>
+      <div class="sub" id="sub">ready</div>
+    </div>
+
+    <div class="controls">
+      <div class="dial"><span class="lab">steep</span><button class="rnd" data-act="steep-">&minus;</button><span class="val" id="vSteep">15s</span><button class="rnd" data-act="steep+">+</button><span class="lab"></span></div>
+      <div class="dial"><span class="lab">temp</span><button class="rnd" data-act="temp-">&minus;</button><span class="val" id="vTemp">205&deg;</span><button class="rnd" data-act="temp+">+</button><span class="lab"></span></div>
+      <div class="sndsel">
+        <button class="sndtoggle" id="sndtoggle">sound: bowl &#9662;</button>
+        <div class="snds" id="snds">
+          <button class="snd on" data-snd="bowl">bowl</button>
+          <button class="snd" data-snd="chime">chime</button>
+          <button class="snd" data-snd="wood">wood</button>
+          <button class="snd" data-snd="drop">drop</button>
+          <button class="snd" data-snd="tick">tick</button>
+        </div>
+      </div>
+      <div class="btns">
+        <button class="begin" id="begin">begin</button>
+        <button class="bell" id="bell">bell on</button>
+        <button class="bell" id="markBtn">mark</button>
+      </div>
+      <div class="markrow"><span id="markInfo">no marks</span><button class="logbtn" id="clearMarks">clear</button></div>
+      <div class="marknext" id="markNext"></div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  var CSS = getComputedStyle(document.documentElement);
+  var col = function(n){ return CSS.getPropertyValue(n).trim(); };
+  var STONERIM=col('--stoneRim'), STONEINNER=col('--stoneInner'), MOSS=col('--moss'),
+      SAGE=col('--sage'), CLAY=col('--clay'), CLAYLIP=col('--clayLip'), CREAM=col('--cream'),
+      MUTED=col('--muted'), AMBER=col('--amber');
+
+  // ---- state ----
+  var steep=15, cups=4, running=false, soundOn=true, infusion=1, temp=205, soundType='bowl', grams=5;
+  var angle=0, countdown=15, pouring=false;
+  var acc=0, lastFired=-1, last=performance.now(), audioCtx=null, wakeLock=null;
+  var PAL=['#cf6b52','#5fa86a','#6699c4','#e0b24f']; // clay red, jade, dusty blue, gold
+  var cycColor=SAGE;
+  var timeEdited=false;
+  var marks=[], lastMarkKey='', curCi=0, CNAMES=['red','jade','blue','gold'];
+  var cx=180, cy=185, r=132;
+
+  var smooth=function(t){ return t<=0?0:t>=1?1:t*t*(3-2*t); };
+
+  // ---- ambient ----
+  document.getElementById('mist1').style.cssText="position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 40% at 30% 30%, var(--mist), transparent 70%),radial-gradient(50% 35% at 75% 60%, var(--mist), transparent 70%);animation:drift 19s ease-in-out infinite alternate";
+  document.getElementById('mist2').style.cssText="position:absolute;inset:0;pointer-events:none;background:radial-gradient(55% 30% at 60% 20%, var(--mist), transparent 70%);animation:drift 27s ease-in-out infinite alternate-reverse";
+  var leafData=[["12%",0,14,0.8,MOSS],["34%",6,18,1.1,SAGE],["58%",3,16,0.7,CLAY],["72%",9,21,1.0,MOSS],["88%",13,17,0.9,SAGE]];
+  var lv=document.getElementById('leaves');
+  leafData.forEach(function(d){
+    var s=document.createElement('span'); s.className='leaf';
+    s.style.left=d[0]; s.style.animation='fall '+d[2]+'s linear '+d[1]+'s infinite'; s.style.transform='scale('+d[3]+')';
+    s.innerHTML='<svg width="18" height="18" viewBox="0 0 18 18"><path d="M9 1 C14 4,14 12,9 17 C4 12,4 4,9 1 Z" fill="'+d[4]+'" opacity="0.75"/><path d="M9 2 L9 16" stroke="#0f1812" stroke-width="0.6" opacity="0.4"/></svg>';
+    lv.appendChild(s);
+  });
+
+  // ---- scene ----
+  var scene=document.getElementById('scene'), tray, ring, ripple, bowlOuter, bowlInner, glow=document.getElementById('glow');
+  function sceneSVG(){
+    var stepDeg=360/cups, cupsSVG='';
+    for(var i=0;i<cups;i++){
+      var a=((stepDeg*i)-90)*Math.PI/180;
+      var ux=cx+Math.cos(a)*(r*0.66), uy=cy+Math.sin(a)*(r*0.66);
+      var cupColor=PAL[((cups-i)%cups+cups)%cups]; // rotation lands the matching color at top
+      cupsSVG+='<g><ellipse cx="'+ux+'" cy="'+(uy+3)+'" rx="17" ry="6" fill="#000" opacity="0.18"/>'+
+        '<circle cx="'+ux+'" cy="'+uy+'" r="16" fill="'+CLAY+'" stroke="'+CLAYLIP+'" stroke-width="2"/>'+
+        '<circle cx="'+ux+'" cy="'+uy+'" r="11" fill="'+cupColor+'"/>'+
+        '<ellipse cx="'+(ux-3)+'" cy="'+(uy-3)+'" rx="3.5" ry="2" fill="#fff" opacity="0.35"/></g>';
+    }
+    var circ=2*Math.PI*(r+16);
+    return '<svg viewBox="0 0 360 370" style="width:100%;overflow:visible">'+
+      '<defs>'+
+        '<radialGradient id="trayG" cx="50%" cy="42%" r="60%"><stop offset="0%" stop-color="'+STONEINNER+'"/><stop offset="100%" stop-color="'+col('--stone')+'"/></radialGradient>'+
+        '<radialGradient id="teaG" cx="50%" cy="45%" r="60%"><stop offset="0%" stop-color="#f2c987"/><stop offset="100%" stop-color="'+col('--tea')+'"/></radialGradient>'+
+        '<radialGradient id="glowG" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="'+AMBER+'" stop-opacity="0.5"/><stop offset="100%" stop-color="'+AMBER+'" stop-opacity="0"/></radialGradient>'+
+      '</defs>'+
+      '<ellipse cx="'+cx+'" cy="'+(cy+8)+'" rx="'+(r+40)+'" ry="'+(r+18)+'" fill="url(#glowG)" opacity="0.35"/>'+
+      '<g opacity="0.9"><path d="M'+cx+' 34 l8 -13 l-16 0 z" fill="'+AMBER+'"/><text x="'+cx+'" y="18" text-anchor="middle" font-size="10" fill="'+MUTED+'" font-family="system-ui,sans-serif" letter-spacing="2">POUR</text></g>'+
+      '<circle cx="'+cx+'" cy="'+cy+'" r="'+(r+16)+'" fill="none" stroke="'+STONEINNER+'" stroke-width="2"/>'+
+      '<circle id="ring" cx="'+cx+'" cy="'+cy+'" r="'+(r+16)+'" fill="none" stroke="'+SAGE+'" stroke-width="3" stroke-linecap="round" stroke-dasharray="'+circ+'" stroke-dashoffset="0" transform="rotate(-90 '+cx+' '+cy+')"/>'+
+      '<g transform="translate('+cx+' '+cy+')"><circle id="ripple" r="'+r+'" fill="none" stroke="'+AMBER+'" stroke-width="2" opacity="0"/></g>'+
+      '<g id="tray" transform="rotate(0 '+cx+' '+cy+')">'+
+        '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="url(#trayG)" stroke="'+STONERIM+'" stroke-width="4"/>'+
+        '<circle cx="'+cx+'" cy="'+cy+'" r="'+(r-10)+'" fill="none" stroke="'+MOSS+'" stroke-width="1.5" opacity="0.5"/>'+
+        cupsSVG+
+        '<circle id="bowlOuter" cx="'+cx+'" cy="'+cy+'" r="30" fill="'+CREAM+'" stroke="#c3b79c" stroke-width="2"/>'+
+        '<circle id="bowlInner" cx="'+cx+'" cy="'+cy+'" r="22" fill="#e7ddc8"/>'+
+        '<circle cx="'+cx+'" cy="'+cy+'" r="5" fill="'+CLAY+'"/>'+
+      '</g></svg>';
+  }
+  function buildScene(){
+    scene.innerHTML=sceneSVG();
+    tray=document.getElementById('tray'); ring=document.getElementById('ring'); ripple=document.getElementById('ripple');
+    bowlOuter=document.getElementById('bowlOuter'); bowlInner=document.getElementById('bowlInner');
+  }
+  buildScene();
+
+  function triggerRipple(color){
+    color=color||cycColor;
+    if(ripple) ripple.setAttribute('stroke', color);
+    if(glow) glow.style.background='radial-gradient(circle, '+color+'88, transparent 70%)';
+    [[ripple,'ripple 2.6s ease-out'],[glow,'ripple 2.2s ease-out']].forEach(function(p){
+      var el=p[0]; if(!el) return;
+      el.style.animation='none'; void el.offsetWidth; el.style.animation=p[1];
+    });
+  }
+
+  // ---- audio: struck singing-bowl / gong ----
+  function ensureAudio(){
+    if(!audioCtx){ var AC=window.AudioContext||window.webkitAudioContext; if(AC) audioCtx=new AC(); }
+    if(audioCtx && audioCtx.state==='suspended') audioCtx.resume();
+  }
+  function playSound(type, force){
+    if((!soundOn && !force) || !audioCtx) return;
+    var ctx=audioCtx, t=ctx.currentTime;
+    function bell(fund, parts, lp){
+      var master=ctx.createGain(); master.gain.value=0.9;
+      var tone=ctx.createBiquadFilter(); tone.type='lowpass'; tone.frequency.value=lp;
+      master.connect(tone).connect(ctx.destination);
+      parts.forEach(function(p){
+        var o=ctx.createOscillator(), g=ctx.createGain();
+        o.type='sine'; o.frequency.value=fund*p[0]; o.detune.value=p[3]||0;
+        g.gain.setValueAtTime(0.0001,t);
+        g.gain.exponentialRampToValueAtTime(p[1],t+0.018);
+        g.gain.exponentialRampToValueAtTime(0.0001,t+p[2]);
+        o.connect(g).connect(master); o.start(t); o.stop(t+p[2]+0.1);
+      });
+    }
+    function noise(dur, ftype, freq, q, peak){
+      var len=Math.floor(ctx.sampleRate*dur), buf=ctx.createBuffer(1,len,ctx.sampleRate), d=buf.getChannelData(0);
+      for(var i=0;i<len;i++) d[i]=Math.random()*2-1;
+      var src=ctx.createBufferSource(); src.buffer=buf;
+      var f=ctx.createBiquadFilter(); f.type=ftype; f.frequency.value=freq; if(q) f.Q.value=q;
+      var g=ctx.createGain();
+      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+0.003); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+      src.connect(f).connect(g).connect(ctx.destination); src.start(t); src.stop(t+dur+0.02);
+    }
+    function blip(f0, f1, peak, dur, lp, q){
+      var o=ctx.createOscillator(), g=ctx.createGain(), fl=ctx.createBiquadFilter();
+      fl.type='lowpass'; fl.frequency.value=lp; if(q) fl.Q.value=q;
+      o.type='sine'; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(f1,t+dur*0.4);
+      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+0.005); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+      o.connect(g).connect(fl).connect(ctx.destination); o.start(t); o.stop(t+dur+0.05);
+    }
+    if(type==='bowl') bell(196,[[1,0.5,4.2,0],[2,0.3,3.4,4],[2.96,0.22,2.6,-5],[4.18,0.14,1.9,7],[5.43,0.08,1.4,-3]],2600);
+    else if(type==='chime') bell(660,[[1,0.4,1.7,0],[2.4,0.22,1.2,5],[3.9,0.12,0.8,-4]],4200);
+    else if(type==='wood'){ blip(440,300,0.5,0.18,2000); noise(0.04,'bandpass',1600,1,0.15); }
+    else if(type==='drop'){ blip(700,1500,0.42,0.28,2200,4); }
+    else if(type==='tick'){ blip(900,880,0.16,0.06,5000); noise(0.02,'highpass',1200,0,0.05); }
+  }
+
+  // ---- loop ----
+  var count=document.getElementById('count'), sub=document.getElementById('sub');
+  function frame(now){
+    if(running){
+      acc += (now-last)/1000; // real elapsed, no cap → survives background catch-up
+      var snapDur=0.8, cycle=steep+snapDur, stepDeg=360/cups;
+      var idx=Math.floor(acc/cycle), phase=acc-idx*cycle, base=idx*stepDeg;
+      cycColor=PAL[((idx%4)+4)%4];
+      if(phase<steep){ pouring=false; countdown=Math.ceil(steep-phase); angle=base%360; }
+      else{
+        pouring=true; countdown=0;
+        angle=(base+smooth((phase-steep)/snapDur)*stepDeg)%360;
+        if(lastFired!==idx){ playSound(soundType); triggerRipple(cycColor); lastFired=idx; }
+      }
+      curCi=((idx%4)+4)%4;
+      var mkey=idx+':'+countdown;
+      if(mkey!==lastMarkKey){
+        lastMarkKey=mkey;
+        for(var mi=0;mi<marks.length;mi++){ if(marks[mi].c===curCi && marks[mi].s===countdown){ playSound('drop'); marks.splice(mi,1); persistMarks(); updateMarkInfo(); break; } }
+      }
+      var nextEl=document.getElementById('markNext');
+      if(marks.length){
+        var best=Infinity, bestM=null;
+        for(var mk2=0;mk2<marks.length;mk2++){
+          var mm2=marks[mk2]; if(mm2.s>steep) continue;
+          var fs=steep-mm2.s;
+          for(var j=0;j<9;j++){ var idp=idx+j; if(((idp%4)+4)%4===mm2.c){ var T=idp*cycle+fs; if(T>acc+0.05){ var e=T-acc; if(e<best){ best=e; bestM=mm2; } break; } } }
+        }
+        nextEl.textContent=bestM?('next: '+CNAMES[bestM.c]+' '+bestM.s+'s in '+fmtEta(best)):'';
+      } else nextEl.textContent='';
+    }
+    last=now;
+    tray.setAttribute('transform','rotate('+angle+' '+cx+' '+cy+')');
+    var circ=2*Math.PI*(r+16);
+    ring.setAttribute('stroke-dashoffset', circ*(1-Math.max(0,countdown/steep)));
+    ring.setAttribute('stroke', running?cycColor:SAGE);
+    if(bowlInner) bowlInner.setAttribute('fill', running?cycColor:'#e7ddc8');
+    if(pouring){ count.textContent='pour'; count.className='pour'; sub.textContent=''; }
+    else{ count.textContent=countdown; count.className='num'; sub.textContent=running?'steeping':'ready'; }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // ---- controls ----
+  function resetCycle(){ acc=0; lastFired=-1; pouring=false; angle=0; countdown=steep; }
+  function refresh(){
+    document.getElementById('inf').innerHTML=temp+'&deg;F';
+    document.getElementById('vSteep').textContent=steep+'s';
+    document.getElementById('vInf').textContent=infusion;
+    document.getElementById('vGms').textContent=(grams%1===0?grams:grams.toFixed(1))+'g';
+    document.getElementById('vTemp').innerHTML=temp+'&deg;';
+    if(!timeEdited){ var lt=document.getElementById('logTime'); if(lt) lt.value=steep; }
+  }
+  document.querySelectorAll('.rnd').forEach(function(b){
+    b.addEventListener('click',function(){
+      var a=b.getAttribute('data-act');
+      if(a==='steep-') steep=Math.max(5,steep-5);
+      if(a==='steep+') steep=Math.min(90,steep+5);
+      if(a==='inf-') infusion=Math.max(1,infusion-1);
+      if(a==='inf+') infusion=infusion+1;
+      if(a==='gms-') grams=Math.max(1,+(grams-0.5).toFixed(1));
+      if(a==='gms+') grams=Math.min(20,+(grams+0.5).toFixed(1));
+      if(a==='temp-') temp=Math.max(140,temp-5);
+      if(a==='temp+') temp=Math.min(212,temp+5);
+      if(a.indexOf('steep')===0){ resetCycle(); }
+      refresh();
+    });
+  });
+  function reqWake(){ try{ if('wakeLock' in navigator) navigator.wakeLock.request('screen').then(function(w){ wakeLock=w; }).catch(function(){}); }catch(e){} }
+  function relWake(){ try{ if(wakeLock){ wakeLock.release(); wakeLock=null; } }catch(e){} }
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='visible'){ ensureAudio(); if(running) reqWake(); }
+  });
+
+  var beginBtn=document.getElementById('begin');
+  beginBtn.addEventListener('click',function(){
+    ensureAudio();
+    if(!running) triggerRipple();
+    running=!running;
+    beginBtn.textContent=running?'pause':'begin';
+    beginBtn.classList.toggle('running',running);
+    if(running) reqWake(); else { relWake(); document.getElementById('markNext').textContent=''; }
+  });
+  var bellBtn=document.getElementById('bell');
+  bellBtn.addEventListener('click',function(){
+    ensureAudio();
+    soundOn=!soundOn;
+    bellBtn.textContent=soundOn?'bell on':'bell off';
+    bellBtn.classList.toggle('off',!soundOn);
+  });
+  var fsBtn=document.getElementById('fs');
+  fsBtn.addEventListener('click',function(){
+    var d=document, el=d.documentElement;
+    var isFs=d.fullscreenElement||d.webkitFullscreenElement;
+    try{
+      if(!isFs){ (el.requestFullscreen||el.webkitRequestFullscreen).call(el); }
+      else{ (d.exitFullscreen||d.webkitExitFullscreen).call(d); }
+    }catch(e){}
+  });
+
+  var sndToggle=document.getElementById('sndtoggle'), snds=document.getElementById('snds');
+  function sndLabel(){ sndToggle.innerHTML='sound: '+soundType+' '+(snds.classList.contains('open')?'&#9652;':'&#9662;'); }
+  sndToggle.addEventListener('click',function(){ snds.classList.toggle('open'); sndLabel(); });
+  var sndBtns=document.querySelectorAll('.snd');
+  sndBtns.forEach(function(b){
+    b.addEventListener('click',function(){
+      ensureAudio();
+      soundType=b.getAttribute('data-snd');
+      sndBtns.forEach(function(x){ x.classList.toggle('on', x===b); });
+      sndLabel();
+      playSound(soundType, true);
+    });
+  });
+
+  var notesToggle=document.getElementById('notesToggle'), notesbox=document.getElementById('notesbox');
+  notesToggle.addEventListener('click',function(){
+    notesbox.classList.toggle('open');
+    notesToggle.innerHTML='notes '+(notesbox.classList.contains('open')?'&#9652;':'&#9662;');
+  });
+  function sessionText(){
+    var d=new Date(), pad=function(n){return (n<10?'0':'')+n;};
+    var stamp=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+    var g=(grams%1===0?grams:grams.toFixed(1));
+    var name=(document.getElementById('teaName').value||'').trim()||'\u2014';
+    var n=document.getElementById('notes').value||'';
+    var tm=parseFloat(document.getElementById('logTime').value); if(isNaN(tm)) tm=steep;
+    var text='Tea session — '+stamp+'\n'+
+      'Tea: '+name+'\n'+
+      'Amount: '+g+' g\n'+
+      'Water: '+temp+'\u00B0F\n'+
+      'Steep interval: '+tm+' s\n'+
+      'Infusion: '+infusion+'\n'+
+      'Sound: '+soundType+'\n\nNotes:\n'+n+'\n';
+    return {stamp:stamp, text:text};
+  }
+  function downloadText(text, name){
+    try{
+      var blob=new Blob([text],{type:'text/plain'});
+      var url=URL.createObjectURL(blob);
+      var a=document.createElement('a');
+      a.href=url; a.download=name;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(url); },1000);
+    }catch(e){}
+  }
+  var LOGKEY='teaLog';
+  var MARKKEY='teaMarks';
+  function loadMarks(){ try{ return JSON.parse(localStorage.getItem(MARKKEY)||'[]'); }catch(e){ return []; } }
+  function persistMarks(){ try{ localStorage.setItem(MARKKEY, JSON.stringify(marks)); }catch(e){} }
+  function loadLog(){ try{ return JSON.parse(localStorage.getItem(LOGKEY)||'[]'); }catch(e){ return []; } }
+  function persist(arr){ try{ localStorage.setItem(LOGKEY, JSON.stringify(arr)); }catch(e){} }
+  function updateCount(){ document.getElementById('logCount').textContent='log: '+loadLog().length; }
+  document.getElementById('logTime').addEventListener('input', function(){ timeEdited=true; });
+  var addBtn=document.getElementById('addLog');
+  addBtn.addEventListener('click',function(){
+    var s=sessionText();
+    var log=loadLog(); log.push(s.text); persist(log);
+    document.getElementById('notes').value='';
+    timeEdited=false; document.getElementById('logTime').value=steep;
+    updateCount();
+    var prev=addBtn.textContent; addBtn.textContent='added \u2713';
+    setTimeout(function(){ addBtn.textContent=prev; },1200);
+  });
+  document.getElementById('exportLog').addEventListener('click',function(){
+    var log=loadLog();
+    if(!log.length) return;
+    var text='Tea log — '+log.length+' sessions\n\n'+log.join('\n------------------------------\n');
+    downloadText(text,'tea-log.txt');
+  });
+  document.getElementById('clearLog').addEventListener('click',function(){
+    if(confirm('Clear the entire tea log?')){ persist([]); updateCount(); }
+  });
+  updateCount();
+
+  function updateEyebrow(){
+    var n=(document.getElementById('teaName').value||'').trim();
+    document.getElementById('eyebrow').textContent='gongfu cha'+(n?': '+n:'');
+  }
+  document.getElementById('teaName').addEventListener('input', updateEyebrow);
+  updateEyebrow();
+
+  var markBtn=document.getElementById('markBtn');
+  function updateMarkInfo(){
+    var el=document.getElementById('markInfo');
+    if(!marks.length){ el.textContent='no marks'; return; }
+    el.textContent=marks.map(function(m){ return CNAMES[m.c]+' '+m.s+'s'; }).join(' · ');
+  }
+  function fmtEta(x){ x=Math.ceil(x); if(x>=60){ var mm=Math.floor(x/60), ss=x%60; return mm+':'+(ss<10?'0':'')+ss; } return x+'s'; }
+  markBtn.addEventListener('click',function(){
+    ensureAudio();
+    if(!soundOn){ soundOn=true; var bb=document.getElementById('bell'); bb.textContent='bell on'; bb.classList.remove('off'); }
+    if(!running){ markBtn.textContent='press begin'; setTimeout(function(){ markBtn.textContent='mark'; },1200); return; }
+    var found=-1;
+    for(var i=0;i<marks.length;i++){ if(marks[i].c===curCi && marks[i].s===countdown){ found=i; break; } }
+    var msg;
+    if(found>=0){ marks.splice(found,1); msg='removed'; }
+    else{ marks.push({c:curCi, s:countdown}); msg='marked '+CNAMES[curCi]+' '+countdown+'s'; }
+    persistMarks();
+    updateMarkInfo();
+    markBtn.textContent=msg; setTimeout(function(){ markBtn.textContent='mark'; },1300);
+  });
+  document.getElementById('clearMarks').addEventListener('click',function(){ marks=[]; persistMarks(); updateMarkInfo(); });
+  marks=loadMarks();
+  updateMarkInfo();
+
+  refresh();
+})();
+</script>
+</body>
+</html>
